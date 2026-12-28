@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thayene Azevedo | Cosmic Reverie</title>
+<meta name="portfolio-version" content="31">
 <link rel="stylesheet" href="css/animations.css?v=10">
 <style>
 :root{--night:#101b38;--ink:#f4f1ff;--muted:#c4cbe3;--peach:#ffc6a6;--line:#a9b5e22b;--glass:#151f42b8}
@@ -448,6 +449,45 @@ body.motion-on #studies .impl-orbit span{display:block;animation:impl-travel 6s 
 @keyframes mobileCloudTravel{0%{transform:translateX(-65vw);opacity:0}15%{opacity:.38}82%{opacity:.38}100%{transform:translateX(110vw);opacity:0}}
 @keyframes mobilePaintedLeft{from{background-position:left center}to{background-position:calc(0% - 32px) center}}
 @keyframes mobilePaintedRight{from{background-position:right center}to{background-position:calc(100% + 32px) center}}
+
+/* V31 — mobile viewport pinning controlled by native page scroll. */
+@media(max-width:900px){
+ #journey.orbit-pinned .orbit-panel{
+   position:absolute;top:0;left:0;width:100%;right:0;
+   height:calc(100svh - var(--orbit-pin-top));overflow:hidden;
+ }
+ #journey.orbit-pinned .orbit-panel[data-pin-phase="active"]{
+   position:fixed;top:var(--orbit-pin-top);left:0;right:0;width:100%;z-index:20;
+ }
+ #journey.orbit-pinned .orbit-panel[data-pin-phase="after"]{top:auto;bottom:0}
+ #journey.orbit-pinned .orbit-stage{overflow:hidden;touch-action:pan-y}
+ #journey.orbit-pinned .orbit-track{will-change:transform}
+ #journey .orbit-intro,#journey .orbit-stop,#journey .orbit-end{width:var(--orbit-slide-width,100vw);flex:0 0 var(--orbit-slide-width,100vw)}
+ #journey .orbit-card{width:min(calc(100% - 44px),380px);padding:15px 17px}
+ /* One full card and its glowing orbit per screen, including compact iPhones. */
+ #journey .orbit-stop{--anchor:70%}
+ #journey .orbit-stop.below{--anchor:77%}
+ #journey .orbit-stop.above .orbit-card,#journey .orbit-stop.below .orbit-card{
+   top:auto;bottom:calc(100% - var(--anchor) + 19px);
+ }
+ #journey .orbit-year{top:83%;font-size:clamp(3.4rem,18vw,6rem)}
+ #journey .orbit-card h3{font-size:clamp(1.04rem,4.7vw,1.22rem)}
+ #journey .orbit-card p{font-size:.86rem}
+ #journey .orbit-hud{bottom:38px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ /* The full-screen WebGL texture would obscure the moving CSS cloud art. */
+ body.motion-on #cloud-canvas{display:none!important}
+ body.local-landscape .mobile-cloud-drift{width:78vw;height:26vw;top:20%;z-index:2}
+ body.local-landscape .mobile-cloud-drift.far{width:63vw;height:21vw;top:48%}
+ body.local-landscape.motion-on .mobile-cloud-drift{animation:mobileCloudV31 17s linear infinite;animation-delay:-7s}
+ body.local-landscape.motion-on .mobile-cloud-drift.far{animation-duration:23s;animation-delay:-13s}
+ body.local-landscape.motion-on .mobile-cloud-left{animation:mobilePaintedLeftV31 8s ease-in-out infinite alternate}
+ body.local-landscape.motion-on .mobile-cloud-right{animation:mobilePaintedRightV31 10s ease-in-out infinite alternate}
+}
+@keyframes mobileCloudV31{0%{transform:translate3d(-82vw,0,0);opacity:0}12%{opacity:.76}84%{opacity:.76}100%{transform:translate3d(106vw,0,0);opacity:0}}
+@keyframes mobilePaintedLeftV31{from{background-position:left center}to{background-position:calc(0% - 65px) center}}
+@keyframes mobilePaintedRightV31{from{background-position:right center}to{background-position:calc(100% + 60px) center}}
 </style>
 </head>
 <body>
@@ -514,7 +554,12 @@ body.motion-on #studies .impl-orbit span{display:block;animation:impl-travel 6s 
 <div class="case-view" id="case-view" hidden></div>
 </main>
 <script src="js/main.js?v=1"></script>
-<script src="js/cloud-effects.js?v=7"></script>
+<script>
+// The desktop keeps the original WebGL effect. Phones use animated layers.
+if(!matchMedia('(max-width:600px) and (orientation:portrait)').matches){
+ const script=document.createElement('script');script.src='js/cloud-effects.js?v=7';document.head.append(script);
+}
+</script>
 <script>
 const navLinks=[...document.querySelectorAll('.nav-links a')];
 const mobileNav=document.querySelector('.navbar'),mobileNavToggle=document.querySelector('.mobile-nav-toggle');
@@ -622,7 +667,7 @@ function geometry(){
  points.push(end);
 }
 function star(x,y,r){ctx.save();ctx.translate(x,y);ctx.fillStyle='#fff2d1';ctx.shadowColor='#ffda9f';ctx.shadowBlur=22;ctx.beginPath();ctx.moveTo(0,-r*1.8);ctx.lineTo(r*.34,-r*.34);ctx.lineTo(r*1.8,0);ctx.lineTo(r*.34,r*.34);ctx.lineTo(0,r*1.8);ctx.lineTo(-r*.34,r*.34);ctx.lineTo(-r*1.8,0);ctx.lineTo(-r*.34,-r*.34);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fffef3';ctx.beginPath();ctx.arc(0,0,r*.35,0,Math.PI*2);ctx.fill();ctx.restore();}
-function draw(p){if(!points.length)return;ctx.clearRect(0,0,width,height);const xEnd=mobile.matches?Math.max(points[0].x,Math.min(points.at(-1).x,stage.scrollLeft+stage.clientWidth/2)):points[0].x+(points.at(-1).x-points[0].x)*p;
+function draw(p){if(!points.length)return;ctx.clearRect(0,0,width,height);const xEnd=mobile.matches?Math.max(points[0].x,Math.min(points.at(-1).x,current*travel+stage.clientWidth/2)):points[0].x+(points.at(-1).x-points[0].x)*p;
  // Subtle path ahead; the illuminated path is drawn only up to the traveling star.
  ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(const a of points)ctx.lineTo(a.x,a.y);ctx.lineWidth=1.8;ctx.strokeStyle='rgba(175,199,244,.33)';ctx.setLineDash([4,9]);ctx.stroke();ctx.setLineDash([]);
  let last=points[0];ctx.beginPath();ctx.moveTo(last.x,last.y);for(let i=1;i<points.length;i++){const a=points[i];if(a.x>xEnd){const f=(xEnd-last.x)/Math.max(.001,a.x-last.x);last={x:xEnd,y:last.y+(a.y-last.y)*clamp(f)};ctx.lineTo(last.x,last.y);break;}ctx.lineTo(a.x,a.y);last=a;}
@@ -632,19 +677,34 @@ function draw(p){if(!points.length)return;ctx.clearRect(0,0,width,height);const 
  star(last.x,last.y,6.6);for(let i=1;i<=3;i++){const xx=xEnd-i*13;const point=points.find(q=>q.x>=xx);if(point&&xx>=points[0].x){ctx.fillStyle='rgba(255,226,186,'+(.6-i*.12)+')';ctx.beginPath();ctx.arc(point.x,point.y,1.5,0,Math.PI*2);ctx.fill();}}
  const visited=nodes.filter(n=>n.x<=xEnd).length;const label=p>=.995?'Trajetória até aqui':visited?visited+' de '+nodes.length+' marcos':'Início da trajetória';if(status.textContent!==label)status.textContent=label;prev.disabled=p<=.003;next.disabled=p>=.997;
 }
-function targetFromScroll(){if(!pinned)return;target=clamp((pinTop-section.getBoundingClientRect().top)/Math.max(1,range));schedule();}
+function syncPin(){
+ const offset=pinTop-section.getBoundingClientRect().top;
+ if(mobile.matches&&pinned){
+  const phase=offset<0?'before':offset>range?'after':'active';
+  if(panel.dataset.pinPhase!==phase)panel.dataset.pinPhase=phase;
+ }else delete panel.dataset.pinPhase;
+ target=clamp(offset/Math.max(1,range));
+}
+function targetFromScroll(){if(!pinned)return;syncPin();schedule();}
 function schedule(){if(!raf)raf=requestAnimationFrame(tick);}
-function tick(){raf=0;if(pinned){current=mobile.matches||document.body.classList.contains('motion-off')?target:current+(target-current)*.24;if(Math.abs(target-current)<.001)current=target;stage.scrollLeft=current*travel;draw(current);if(current!==target)schedule();}else{current=target=travel?clamp(stage.scrollLeft/travel):1;draw(current);}}
+function tick(){raf=0;if(pinned){current=mobile.matches||document.body.classList.contains('motion-off')?target:current+(target-current)*.24;if(Math.abs(target-current)<.001)current=target;if(mobile.matches){
+ stage.scrollLeft=0;
+ track.style.transform='translate3d('+(-current*travel)+'px,0,0)';
+ }else{track.style.transform='';stage.scrollLeft=current*travel;}
+ draw(current);if(current!==target)schedule();}else{current=target=travel?clamp(stage.scrollLeft/travel):1;draw(current);}}
 function layout(){
  const oldPinned=pinned;
- travel=Math.max(0,stage.scrollWidth-stage.clientWidth);
+ if(mobile.matches&&stage.clientWidth)track.style.setProperty('--orbit-slide-width',stage.clientWidth+'px');
+ else{track.style.removeProperty('--orbit-slide-width');track.style.transform='';}
+ travel=Math.max(0,track.offsetWidth-stage.clientWidth);
  pinned=(mobile.matches||(media.matches&&!document.body.classList.contains('motion-off')))&&travel>5;
  pinTop=parseFloat(getComputedStyle(section).getPropertyValue('--orbit-pin-top'))||86;
  section.classList.toggle('orbit-pinned',pinned);range=pinned?Math.max(1000,travel*(mobile.matches?1:1.05)):0;
  section.style.height=pinned?(panel.offsetHeight+range)+'px':'';
  hint.textContent=pinned?(mobile.matches?'Role para baixo para avançar':'Role para acompanhar a estrela'):'Deslize para acompanhar a estrela';
- geometry();travel=Math.max(0,stage.scrollWidth-stage.clientWidth);
- if(pinned){target=clamp((pinTop-section.getBoundingClientRect().top)/Math.max(1,range));if(!initialized||!oldPinned)current=target;}else current=target=travel?clamp(stage.scrollLeft/travel):1;
+ if(pinned)syncPin();else delete panel.dataset.pinPhase;
+ geometry();travel=Math.max(0,track.offsetWidth-stage.clientWidth);
+ if(pinned){if(!initialized||!oldPinned)current=target;}else{track.style.transform='';current=target=travel?clamp(stage.scrollLeft/travel):1;}
  initialized=true;schedule();
 }
 function step(direction){
